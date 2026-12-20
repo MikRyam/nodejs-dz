@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { getArgs } from "./helpers/args.js"
+import { getMessages } from "./helpers/messages.js";
 import { printHelp, printSuccess, printError, printWeather } from "./services/log.service.js";
 import {
 	saveKeyValue,
@@ -10,72 +11,92 @@ import {
 } from "./services/storage.service.js";
 import { getIcon, getWeather, getToken } from "./services/api.service.js";
 
-const saveToken = async (token) => {
-	if (!token.length) {
-		printError('Не передан token');
+const availableLanguages = SUPPORTED_LANGUAGES.join(', ');
+
+const normalizeLanguage = (language) => {
+	if (typeof language !== 'string') {
+		return undefined;
+	}
+	const normalizedLanguage = language.trim().toLowerCase();
+	return SUPPORTED_LANGUAGES.includes(normalizedLanguage) ? normalizedLanguage : undefined;
+};
+
+const saveToken = async (token, lang = 'en') => {
+	const messages = getMessages(lang);
+	const normalizedToken = typeof token === 'string' ? token.trim() : '';
+
+	if (!normalizedToken) {
+		printError(messages.errors.tokenMissing);
 		return;
 	}
 	try {
-		await saveKeyValue(TOKEN_DICTIONARY.token, token);
-		printSuccess('Токен сохранён ');
+		await saveKeyValue(TOKEN_DICTIONARY.token, normalizedToken);
+		printSuccess(messages.success.tokenSaved);
 	} catch (error) {
 		printError(error.message);
 	}
 
 };
 
-const saveCities = async (cities) => {
+const saveCities = async (cities, lang = 'en') => {
+	const messages = getMessages(lang);
 	const normalizedCities = (Array.isArray(cities) ? cities : [cities])
 		.filter((city) => typeof city === 'string')
 		.map((city) => city.trim())
 		.filter(Boolean);
 
 	if (!normalizedCities.length) {
-		printError('Не передан город');
+		printError(messages.errors.cityMissing);
 		return;
 	}
 	try {
 		await saveKeyValue(TOKEN_DICTIONARY.city, normalizedCities);
-		printSuccess(`Города сохранены: ${normalizedCities.join(', ')}`);
+		printSuccess(messages.success.citiesSaved(normalizedCities.join(', ')));
 	} catch (error) {
 		printError(error.message);
 	}
 };
 
-const saveLanguage = async (language) => {
-	if (typeof language !== 'string') {
-		printError(`Не передан язык. Доступны: ${SUPPORTED_LANGUAGES.join(', ')}`);
+const saveLanguage = async (language, currentLang = 'en') => {
+	const currentMessages = getMessages(currentLang);
+
+	if (typeof language !== 'string' || !language.trim()) {
+		printError(currentMessages.errors.languageMissing(availableLanguages));
 		return;
 	}
 
-	const normalizedLanguage = language.trim().toLowerCase();
-	if (!SUPPORTED_LANGUAGES.includes(normalizedLanguage)) {
-		printError(`Неподдерживаемый язык: ${language}. Доступны: ${SUPPORTED_LANGUAGES.join(', ')}`);
+	const normalizedLanguage = normalizeLanguage(language);
+	if (!normalizedLanguage) {
+		printError(currentMessages.errors.languageUnsupported(language, availableLanguages));
 		return;
 	}
 
+	const messages = getMessages(normalizedLanguage);
 	try {
 		await saveKeyValue(TOKEN_DICTIONARY.lang, normalizedLanguage);
-		printSuccess(`Язык сохранён: ${normalizedLanguage}`);
+		printSuccess(messages.success.languageSaved(normalizedLanguage));
 	} catch (error) {
 		printError(error.message);
 	}
 };
 
 const getForecast = async () => {
+	let lang = 'en';
+
 	try {
-		const lang = await getLanguage();
+		lang = await getLanguage();
+		const messages = getMessages(lang);
 		const cityFromEnv = process.env.CITY?.trim();
 		const cities = cityFromEnv ? [cityFromEnv] : await getCities();
 
 		if (!cities.length) {
-			printError('Не задан город, задайте его через команду -s [CITY]');
+			printError(messages.errors.noCity);
 			return;
 		}
 
 		const token = await getToken();
 		if (!token) {
-			printError('Не задан ключ API, задайте его через команду -t [API_KEY]');
+			printError(messages.errors.noToken);
 			return;
 		}
 
@@ -91,12 +112,12 @@ const getForecast = async () => {
 				hasPrintedWeather = true;
 			} catch (error) {
 				if (error?.response?.status == 404) {
-					printError(`Неверно указан город: ${city}`);
+					printError(messages.errors.invalidCity(city));
 				} else if (error?.response?.status == 401) {
-					printError('Неверно указан токен');
+					printError(messages.errors.invalidToken);
 					break;
 				} else {
-					printError(`${city}: ${error.message}`);
+					printError(messages.errors.cityRequestFailed(city, error.message));
 				}
 			}
 		}
@@ -107,21 +128,40 @@ const getForecast = async () => {
 
 
 
-const initCLI = () => {
+const initCLI = async () => {
 	const args = getArgs(process.argv);
+
 	if (args.h) {
-		return printHelp();
+		const requestedLanguage = "l" in args ? normalizeLanguage(args.l) : undefined;
+		const lang = requestedLanguage || await getLanguage().catch(() => 'en');
+		return printHelp(lang);
 	}
+
+	const hasSettingsCommand = "s" in args || "l" in args || "t" in args;
+	if (!hasSettingsCommand) {
+		return getForecast();
+	}
+
+	let currentLang = 'en';
+	try {
+		currentLang = await getLanguage();
+	} catch (error) {
+		printError(error.message);
+		return;
+	}
+
+	const requestedLanguage = "l" in args ? normalizeLanguage(args.l) : undefined;
+	const messageLang = requestedLanguage || currentLang;
+
 	if ("s" in args) {
-		return saveCities(args.s);
+		await saveCities(args.s, messageLang);
 	}
 	if ("l" in args) {
-		return saveLanguage(args.l);
+		await saveLanguage(args.l, currentLang);
 	}
 	if ("t" in args) {
-		return saveToken(args.t);
+		await saveToken(args.t, messageLang);
 	}
-	return getForecast();
 };
 
 initCLI();

@@ -1,5 +1,6 @@
 import chalk from 'chalk';
 import dedent from 'dedent-js';
+import { getMessages } from '../helpers/messages.js';
 
 const printError = (error) => {
 	process.exitCode = 1;
@@ -10,39 +11,22 @@ const printSuccess = (message) => {
 	console.log(`${chalk.bgGreen(' SUCCESS ')} ${message}`);
 };
 
-const printHelp = () => {
+const printHelp = (lang = 'en') => {
+	const help = getMessages(lang).help;
+
 	console.log(
 		dedent`${chalk.bgCyan(' HELP ')}
-		No parameters - show weather for all saved cities
-		-s [CITY...] to set cities (example: -s Moscow London)
-		-l [en|ru] to set the language (default: en)
-		-h to show help
-		-t [API_KEY] to save the token
+		${help.noParameters}
+		${help.cities}
+		${help.language}
+		${help.help}
+		${help.token}
 		`
 	);
 };
 
-const WEATHER_LABELS = {
-	en: {
-		title: 'Weather in',
-		temperature: 'Temperature',
-		feelsLike: 'feels like',
-		humidity: 'Humidity',
-		wind: 'Wind speed',
-		windUnit: 'm/s'
-	},
-	ru: {
-		title: 'Погода в городе',
-		temperature: 'Температура',
-		feelsLike: 'ощущается как',
-		humidity: 'Влажность',
-		wind: 'Скорость ветра',
-		windUnit: 'м/с'
-	}
-};
-
 const printWeather = (response, icon, lang = 'en') => {
-	const labels = WEATHER_LABELS[lang] || WEATHER_LABELS.en;
+	const labels = getMessages(lang).weather;
 
 	console.log(
 		dedent`${chalk.bgYellow(' WEATHER ')} ${labels.title} ${response.name}: 
