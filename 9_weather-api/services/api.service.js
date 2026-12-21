@@ -1,7 +1,8 @@
 const API_URL = 'https://api.openweathermap.org/data/2.5/weather';
 const SUPPORTED_LANGUAGES = ['en', 'ru'];
+const REQUEST_TIMEOUT = 5000;
 
-const createHttpError = (status, message) => Object.assign(new Error(message), { status });
+const createHttpError = (status, message) => Object.assign(new Error(message), { status, expose: true });
 
 const getWeather = async (city, lang = 'en') => {
 	const token = process.env.TOKEN?.trim();
@@ -26,7 +27,7 @@ const getWeather = async (city, lang = 'en') => {
 
 	let response;
 	try {
-		response = await fetch(url);
+		response = await fetch(url, { signal: AbortSignal.timeout(REQUEST_TIMEOUT) });
 	} catch (error) {
 		throw createHttpError(502, `Не удалось обратиться к сервису погоды: ${error.message}`);
 	}

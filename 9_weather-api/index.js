@@ -28,7 +28,7 @@ app.use((err, req, res, next) => {
 	}
 
 	const status = err.status || 500;
-	const message = err.status ? err.message : 'Что-то пошло не так!';
+	const message = err.expose ? err.message : 'Что-то пошло не так!';
 	res.status(status).send({ success: false, message });
 });
 

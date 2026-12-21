@@ -7,12 +7,16 @@ const weatherRouter = express.Router();
 weatherRouter.get('/', async (req, res) => {
 	const { city: queryCity, lang: queryLang } = req.query;
 
-	if (queryCity !== undefined && typeof queryCity !== 'string') {
-		return res.status(400).send({ success: false, message: 'Неверно указан город' });
+	let cityFromQuery;
+	if (queryCity !== undefined) {
+		if (typeof queryCity !== 'string' || !queryCity.trim()) {
+			return res.status(400).send({ success: false, message: 'Не передан город' });
+		}
+		cityFromQuery = queryCity.trim();
 	}
 
 	const settings = await getSettings();
-	const city = queryCity?.trim() || settings.city;
+	const city = cityFromQuery ?? settings.city;
 	if (!city) {
 		return res.status(400).send({
 			success: false,
