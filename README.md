@@ -14,6 +14,7 @@
 | 7 | Таймер с системными уведомлениями | [`7_timer_notifications/`](7_timer_notifications/) | `package.json`, зависимость `node-notifier`, модуль `notify.js` с текстом, иконкой и звуком |
 | 8 | Погодный CLI | [`8_weather-cli/`](8_weather-cli/) | `package.json`, `axios`, `chalk`, `dedent-js`; погода в одном городе через OpenWeatherMap, настройки в `~/weather-data.json` |
 | 8+ | Погодный CLI: несколько городов и выбор языка | [`8_weather_extended/`](8_weather_extended/) | Список городов и вывод погоды по всем сохранённым, языки `en`/`ru` (по умолчанию `en`) |
+| 9 | Погодный REST API на Express | [`9_weather-api/`](9_weather-api/) | `GET /weather`, `GET/PUT /settings`; город и язык хранятся в `data/settings.json`, токен — в `.env` или переменной окружения `TOKEN` |
 
 ## 🚀 Как запускать
 
@@ -39,6 +40,11 @@ npm install
 node weather.js -s Москва "Санкт-Петербург" Лондон
 node weather.js -l ru
 node weather.js
+
+cd ../9_weather-api
+npm install
+TOKEN=API_KEY npm start
+curl "http://localhost:3000/weather?city=Москва&lang=ru"
 ```
 
 Подробности по каждому заданию — в `README.md` внутри его папки.
@@ -63,4 +69,6 @@ node weather.js
 - хранение настроек в JSON в домашней папке;
 - разбор флагов CLI и переменные окружения;
 - передача параметров запроса и локализация ответа API;
-- валидация входных данных и коды возврата (`process.exit`).
+- валидация входных данных и коды возврата (`process.exit`);
+- создание REST API на Express: маршруты, middleware, роутеры, обработка ошибок;
+- исходящие HTTP-запросы через встроенный `fetch` и переменные окружения из `.env`.

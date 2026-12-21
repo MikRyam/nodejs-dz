@@ -1,0 +1,20 @@
+{
+  "name": "weather-api",
+  "version": "1.0.0",
+  "description": "REST API for getting weather via OpenWeatherMap",
+  "author": "MikRyam",
+  "license": "ISC",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env index.js"
+  },
+  "keywords": [
+    "api",
+    "express",
+    "weather"
+  ],
+  "dependencies": {
+    "express": "^5.3.0"
+  }
+}
