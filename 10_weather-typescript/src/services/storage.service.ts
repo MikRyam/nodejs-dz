@@ -16,7 +16,13 @@ const TOKEN_DICTIONARY = {
 	lang: 'lang'
 } as const;
 
-type StorageKey = (typeof TOKEN_DICTIONARY)[keyof typeof TOKEN_DICTIONARY];
+export interface StoredSettings {
+	token?: string;
+	city?: string | string[];
+	lang?: string;
+}
+
+type StorageKey = keyof StoredSettings;
 
 const isExist = async (path: string): Promise<boolean> => {
 	try {
@@ -27,7 +33,7 @@ const isExist = async (path: string): Promise<boolean> => {
 	}
 };
 
-const readStorage = async (): Promise<Record<string, unknown>> => {
+const readRawStorage = async (): Promise<Record<string, unknown>> => {
 	if (!(await isExist(filePath))) {
 		return {};
 	}
@@ -42,25 +48,57 @@ const readStorage = async (): Promise<Record<string, unknown>> => {
 	return data as Record<string, unknown>;
 };
 
-const saveKeyValue = async (key: StorageKey, value: string | string[]): Promise<void> => {
-	const data = await readStorage();
+const normalizeCityValue = (value: unknown): string | string[] | undefined => {
+	if (typeof value === 'string') {
+		return value;
+	}
+	if (Array.isArray(value)) {
+		return value.filter((city): city is string => typeof city === 'string');
+	}
+	return undefined;
+};
+
+const parseStoredSettings = (raw: Record<string, unknown>): StoredSettings => {
+	const settings: StoredSettings = {};
+
+	if (typeof raw.token === 'string') {
+		settings.token = raw.token;
+	}
+
+	const city = normalizeCityValue(raw.city);
+	if (city !== undefined) {
+		settings.city = city;
+	}
+
+	if (typeof raw.lang === 'string') {
+		settings.lang = raw.lang;
+	}
+
+	return settings;
+};
+
+const saveKeyValue = async <K extends StorageKey>(
+	key: K,
+	value: NonNullable<StoredSettings[K]>
+): Promise<void> => {
+	const data = await readRawStorage();
 	data[key] = value;
 
 	await promises.writeFile(filePath, JSON.stringify(data), { mode: 0o600 });
 	await promises.chmod(filePath, 0o600);
 };
 
-const getKeyValue = async (key: string): Promise<unknown> => {
-	const data = await readStorage();
-	return data[key];
+const getKeyValue = async <K extends StorageKey>(key: K): Promise<StoredSettings[K]> => {
+	const raw = await readRawStorage();
+	const settings = parseStoredSettings(raw);
+	return settings[key];
 };
 
 const getCities = async (): Promise<string[]> => {
 	const value = await getKeyValue(TOKEN_DICTIONARY.city);
-	const rawCities: unknown[] = Array.isArray(value) ? value : [value];
+	const cities = value === undefined ? [] : Array.isArray(value) ? value : [value];
 
-	return rawCities
-		.filter((city): city is string => typeof city === 'string')
+	return cities
 		.map((city) => city.trim())
 		.filter(Boolean);
 };

@@ -121,7 +121,7 @@ const getForecast = async (): Promise<void> => {
 				if (hasPrintedWeather) {
 					console.log();
 				}
-				printWeather(weather, getIcon(weather.weather[0]?.icon ?? ''), lang);
+				printWeather(weather, getIcon(weather.weather[0].icon), lang);
 				hasPrintedWeather = true;
 			} catch (error: unknown) {
 				const status = getResponseStatus(error);

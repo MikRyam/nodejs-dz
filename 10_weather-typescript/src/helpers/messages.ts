@@ -30,6 +30,7 @@ export interface Messages {
 		noToken: string;
 		invalidCity: (city: string) => string;
 		invalidToken: string;
+		invalidWeatherResponse: string;
 		cityRequestFailed: (city: string, message: string) => string;
 	};
 	weather: {
@@ -65,6 +66,7 @@ const MESSAGES: Record<Language, Messages> = {
 			noToken: 'API key is not set, set it with -t [API_KEY]',
 			invalidCity: (city) => `Invalid city: ${city}`,
 			invalidToken: 'Invalid token',
+			invalidWeatherResponse: 'Invalid weather API response',
 			cityRequestFailed: (city, message) => `${city}: ${message}`
 		},
 		weather: {
@@ -98,6 +100,7 @@ const MESSAGES: Record<Language, Messages> = {
 			noToken: 'Не задан ключ API, задайте его через команду -t [API_KEY]',
 			invalidCity: (city) => `Неверно указан город: ${city}`,
 			invalidToken: 'Неверно указан токен',
+			invalidWeatherResponse: 'Некорректный ответ API погоды',
 			cityRequestFailed: (city, message) => `${city}: ${message}`
 		},
 		weather: {

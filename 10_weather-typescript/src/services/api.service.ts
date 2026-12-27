@@ -9,7 +9,7 @@ export interface WeatherCondition {
 
 export interface WeatherResponse {
 	name: string;
-	weather: WeatherCondition[];
+	weather: [WeatherCondition, ...WeatherCondition[]];
 	main: {
 		temp: number;
 		feels_like: number;
@@ -19,6 +19,48 @@ export interface WeatherResponse {
 		speed: number;
 	};
 }
+
+const isRecord = (value: unknown): value is Record<string, unknown> => {
+	return value !== null && typeof value === 'object' && !Array.isArray(value);
+};
+
+const isFiniteNumber = (value: unknown): value is number => {
+	return typeof value === 'number' && Number.isFinite(value);
+};
+
+const isWeatherCondition = (value: unknown): value is WeatherCondition => {
+	return isRecord(value)
+		&& typeof value.icon === 'string'
+		&& typeof value.description === 'string';
+};
+
+const isWeatherResponse = (data: unknown): data is WeatherResponse => {
+	if (!isRecord(data) || typeof data.name !== 'string') {
+		return false;
+	}
+
+	if (!Array.isArray(data.weather) || data.weather.length === 0) {
+		return false;
+	}
+	for (const condition of data.weather) {
+		if (!isWeatherCondition(condition)) {
+			return false;
+		}
+	}
+
+	const main = data.main;
+	if (
+		!isRecord(main)
+		|| !isFiniteNumber(main.temp)
+		|| !isFiniteNumber(main.feels_like)
+		|| !isFiniteNumber(main.humidity)
+	) {
+		return false;
+	}
+
+	const wind = data.wind;
+	return isRecord(wind) && isFiniteNumber(wind.speed);
+};
 
 const getIcon = (icon: string): string => {
 	switch (icon.slice(0, -1)) {
@@ -69,7 +111,7 @@ const getWeather = async (
 		throw new Error(messages.errors.noCity);
 	}
 
-	const { data } = await axios.get<WeatherResponse>('https://api.openweathermap.org/data/2.5/weather', {
+	const { data } = await axios.get<unknown>('https://api.openweathermap.org/data/2.5/weather', {
 		params: {
 			q: city,
 			appid: apiToken,
@@ -77,7 +119,10 @@ const getWeather = async (
 			units: 'metric'
 		}
 	});
+	if (!isWeatherResponse(data)) {
+		throw new Error(messages.errors.invalidWeatherResponse);
+	}
 	return data;
 };
 
-export { getWeather, getIcon, getToken };
+export { getWeather, getIcon, getToken, isWeatherResponse };

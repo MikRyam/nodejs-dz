@@ -28,7 +28,7 @@ const printHelp = (lang: Language = 'en'): void => {
 
 const printWeather = (response: WeatherResponse, icon: string, lang: Language = 'en'): void => {
 	const labels = getMessages(lang).weather;
-	const description = response.weather[0]?.description ?? '';
+	const description = response.weather[0].description;
 
 	console.log(
 		dedent`${chalk.bgYellow(' WEATHER ')} ${labels.title} ${response.name}: 
